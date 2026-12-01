@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Support - Project docs</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    .docs { max-width: 1100px; margin: 0 auto; padding: 28px; display: block; }
+    .docs nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+    .docs nav.toc a { font-size: 13px; color: var(--muted); text-decoration: none; padding: 6px 12px; border: 1px solid var(--border); border-radius: 99px; }
+    .docs nav.toc a:hover { color: var(--text); border-color: var(--accent); }
+    .hero { padding: 28px; border-radius: 14px; background: linear-gradient(135deg, #16213a, #171a21 60%); border: 1px solid var(--border); margin-bottom: 28px; }
+    .hero h2 { font-size: 28px; margin: 0 0 10px; }
+    .hero p { color: #c4c9d6; font-size: 16px; line-height: 1.6; margin: 0; max-width: 820px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .pill { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #22283a; color: #c4c9d6; }
+    section.doc { margin: 0 0 34px; }
+    section.doc > h3 { font-size: 20px; margin: 0 0 6px; }
+    section.doc > p.lead { color: var(--muted); margin: 0 0 16px; line-height: 1.55; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h4 { margin: 0 0 6px; font-size: 15px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .card .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); font-weight: 700; margin-bottom: 6px; display: block; }
+    table.t { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 14px; }
+    table.t th, table.t td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.45; }
+    table.t th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: #12151b; }
+    table.t tr:last-child td { border-bottom: 0; }
+    table.t td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: #0c0e12; border: 1px solid var(--border); padding: 1px 6px; border-radius: 5px; color: #d6dcff; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .flow .step { background: #12151b; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+    .flow .step b { display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }
+    .flow .arrow { color: var(--muted); font-size: 18px; }
+    .diagram { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; overflow-x: auto; }
+    ol.steps { margin: 0; padding-left: 20px; line-height: 1.8; color: #c4c9d6; }
+    ol.steps b { color: var(--text); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Voice Support</h1>
+    <nav><a href="./">Customer</a><a href="operator.html">Operator</a><a href="docs.html" class="active">Docs</a></nav>
+  </header>
+
+  <div class="docs">
+    <nav class="toc">
+      <a href="#product">Product</a>
+      <a href="#features">Features</a>
+      <a href="#how-to-use">How to use</a>
+      <a href="#pipeline">Voice pipeline</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#stack">Tech stack</a>
+      <a href="#packages">Packages</a>
+      <a href="#models">AI models</a>
+      <a href="#livekit">LiveKit ports</a>
+      <a href="#compliance">Compliance</a>
+      <a href="#latency">Latency</a>
+      <a href="#api">API</a>
+      <a href="#files">Code map</a>
+    </nav>
+
+    <div class="hero" id="product">
+      <h2>Operator-guided voice AI support agent</h2>
+      <p>
+        A customer calls a support line from the browser and talks to an AI agent, "Nova", for the
+        fictional internet provider Acme Broadband. A human operator can listen in invisibly,
+        whisper private guidance that the agent acts on in its next reply, or take over the call and
+        hand it back. When the call ends, a background worker checks the transcript against
+        compliance rules. Everything runs on our own self-hosted LiveKit server, not LiveKit Cloud.
+      </p>
+      <div class="pills">
+        <span class="pill">Self-hosted LiveKit 1.13</span>
+        <span class="pill">LiveKit Agents 1.9 (Python)</span>
+        <span class="pill">Deepgram STT + TTS</span>
+        <span class="pill">Groq LLM</span>
+        <span class="pill">FastAPI + Postgres</span>
+        <span class="pill">Docker Compose</span>
+        <span class="pill">~1.05 s median response</span>
+      </div>
+    </div>
+
+    <section class="doc" id="features">
+      <h3>Features</h3>
+      <p class="lead">What each person can do with the system.</p>
+      <div class="cards">
+        <div class="card"><span class="tag">Customer</span><h4>Browser voice call</h4><p>Pick an agent, click Call and talk through the mic. No phone needed.</p></div>
+        <div class="card"><span class="tag">Customer</span><h4>Live transcript</h4><p>Every line appears as it is spoken, labelled You, Agent or Support.</p></div>
+        <div class="card"><span class="tag">Agent</span><h4>Natural turn-taking</h4><p>Voice detection plus a turn-detector model decide when you have finished speaking.</p></div>
+        <div class="card"><span class="tag">Agent</span><h4>Interruptions (barge-in)</h4><p>Talk over the agent and it stops immediately. Its memory keeps only the words it actually said.</p></div>
+        <div class="card"><span class="tag">Agent</span><h4>Configurable personas</h4><p>Name, system prompt, greeting, voice and LLM model are stored per agent in the database.</p></div>
+        <div class="card"><span class="tag">Operator</span><h4>Invisible listening</h4><p>The operator joins as a hidden participant, hears both sides, and the customer never sees them.</p></div>
+        <div class="card"><span class="tag">Operator</span><h4>Whisper</h4><p>A private hint sent over the data channel. The agent uses it in its next reply and never mentions an operator.</p></div>
+        <div class="card"><span class="tag">Operator</span><h4>Takeover and handback</h4><p>The agent goes silent while the operator talks, then resumes with full context.</p></div>
+        <div class="card"><span class="tag">After the call</span><h4>Compliance checks</h4><p>Was the recording disclosure said within 30 s? Was a refund promised? Results are saved as PASS or FAIL.</p></div>
+        <div class="card"><span class="tag">After the call</span><h4>Latency per turn</h4><p>Five timings are stored for every reply: STT, end of turn, LLM, TTS and total.</p></div>
+      </div>
+    </section>
+
+    <section class="doc" id="how-to-use">
+      <h3>How to use</h3>
+      <p class="lead">Start everything with <code>docker compose up --build</code>, then use these three pages. Wear headphones.</p>
+      <div class="two">
+        <div class="card">
+          <span class="tag">Customer page: /web/</span>
+          <ol class="steps">
+            <li>Choose <b>Nova</b> (compliant) or <b>Rex</b> (deliberately non-compliant).</li>
+            <li>Click <b>Call</b> and allow the microphone.</li>
+            <li>Talk normally. Interrupt the agent whenever you like.</li>
+            <li>Click <b>Hang up</b>. The compliance results appear a few seconds later.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <span class="tag">Operator console: /web/operator.html</span>
+          <ol class="steps">
+            <li>Click <b>Refresh</b>, select the live call, then click <b>Listen in</b>.</li>
+            <li>Type a hint and click <b>Send whisper</b>. It shows as an orange WHISPER line.</li>
+            <li>Click <b>Take over call</b> to speak to the customer yourself.</li>
+            <li>Click <b>Hand back to agent</b> to return control.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:12px">API docs (Swagger) are at <code>/docs</code>. The full record of a call, including transcript, latency and compliance, is at <code>GET /calls/{id}</code>.</p>
+    </section>
+
+    <section class="doc" id="pipeline">
+      <h3>Voice pipeline</h3>
+      <p class="lead">What happens in about one second each time the customer speaks.</p>
+      <div class="flow">
+        <div class="step"><b>Mic</b>Customer audio</div><span class="arrow">→</span>
+        <div class="step"><b>VAD</b>Silero detects speech</div><span class="arrow">→</span>
+        <div class="step"><b>STT</b>Deepgram nova-3</div><span class="arrow">→</span>
+        <div class="step"><b>Turn detector</b>Has the sentence finished?</div><span class="arrow">→</span>
+        <div class="step"><b>LLM</b>Groq qwen3.8-27b</div><span class="arrow">→</span>
+        <div class="step"><b>TTS</b>Deepgram aura-2</div><span class="arrow">→</span>
+        <div class="step"><b>LiveKit</b>Audio to the customer</div>
+      </div>
+    </section>
+
+    <section class="doc" id="architecture">
+      <h3>Architecture</h3>
+      <p class="lead">Five services in Docker Compose, plus two external AI providers.</p>
+      <div class="diagram">
+        <pre class="mermaid">
+flowchart LR
+  subgraph Browser
+    C[Customer page]
+    O[Operator console - hidden]
+  end
+  subgraph Docker[docker compose]
+    LK[(LiveKit server)]
+    BE[FastAPI backend]
+    PG[(Postgres)]
+    CW[Compliance worker]
+    AG[Agent worker]
+  end
+  DG[Deepgram STT + TTS]
+  GQ[Groq LLM]
+  C -- POST /calls --> BE
+  O -- POST /calls/id/operator --> BE
+  BE -- create room + dispatch agent --> LK
+  LK -- job --> AG
+  AG -- transcript + metrics --> BE
+  LK -- webhooks --> BE
+  C <-- audio + transcript --> LK
+  O <-- listen / whisper --> LK
+  AG <-- audio + data --> LK
+  AG <--> DG
+  AG <--> GQ
+  BE --- PG
+  CW --- PG
+  CW -- refund rule --> GQ
+        </pre>
+      </div>
+      <div class="cards" style="margin-top:14px">
+        <div class="card"><span class="tag">1</span><h4>Start the call</h4><p>The backend creates the call, the LiveKit room and an agent dispatch carrying the <code>call_id</code>, and returns the customer's token.</p></div>
+        <div class="card"><span class="tag">2</span><h4>Agent joins</h4><p>The worker fetches the agent's config (prompt, greeting, voice, model) and greets the customer.</p></div>
+        <div class="card"><span class="tag">3</span><h4>Record</h4><p>Every line and every turn's latency is posted to the backend as it happens, and can be safely retried.</p></div>
+        <div class="card"><span class="tag">4</span><h4>End and check</h4><p>The room closes, one compliance job is queued, and the worker saves the results.</p></div>
+      </div>
+    </section>
+
+    <section class="doc" id="stack">
+      <h3>Tech stack</h3>
+      <table class="t">
+        <tr><th>Layer</th><th>Technology</th><th>Why</th></tr>
+        <tr><td>Real-time audio</td><td>LiveKit server 1.13 (self-hosted, Docker)</td><td>Open-source WebRTC media server (SFU). The assignment requires self-hosting.</td></tr>
+        <tr><td>Voice agent</td><td>Python 3.12 + LiveKit Agents 1.9</td><td>Handles the STT → LLM → TTS pipeline, turn-taking, interruptions and metrics.</td></tr>
+        <tr><td>Backend API</td><td>FastAPI + Uvicorn</td><td>Async Python API with automatic Swagger docs.</td></tr>
+        <tr><td>Database</td><td>PostgreSQL 17 + SQLAlchemy 2 (async)</td><td>Stores data, and also powers the job queue with <code>FOR UPDATE SKIP LOCKED</code>.</td></tr>
+        <tr><td>Background jobs</td><td>Custom Postgres-backed worker</td><td>Retries, backoff, recovery of stuck jobs and no duplicate results, without adding Redis.</td></tr>
+        <tr><td>Frontend</td><td>Plain HTML + JavaScript + <code>livekit-client</code></td><td>No build step. Served directly by FastAPI.</td></tr>
+        <tr><td>Infrastructure</td><td>Docker + Docker Compose</td><td>One command starts the whole system.</td></tr>
+        <tr><td>Tooling</td><td>uv, Ruff, pytest</td><td>Fast package management, linting and 12 automated tests.</td></tr>
+      </table>
+    </section>
+
+    <section class="doc" id="packages">
+      <h3>Packages</h3>
+      <table class="t">
+        <tr><th>Package</th><th>Version</th><th>Used for</th></tr>
+        <tr><td><code>livekit-agents</code></td><td>1.9.0</td><td>Agent framework: <code>AgentSession</code>, turn handling, interruptions, transcripts, metrics</td></tr>
+        <tr><td><code>livekit-plugins-deepgram</code></td><td>1.9.0</td><td>Deepgram speech-to-text and text-to-speech</td></tr>
+        <tr><td><code>livekit-plugins-groq</code></td><td>1.9.0</td><td>Groq LLM for the agent</td></tr>
+        <tr><td><code>livekit-plugins-silero</code></td><td>1.9.0</td><td>Voice activity detection (runs locally)</td></tr>
+        <tr><td><code>livekit-plugins-turn-detector</code></td><td>1.9.0</td><td>End-of-turn model (runs locally, ONNX)</td></tr>
+        <tr><td><code>livekit</code> (rtc)</td><td>1.2.1</td><td>Python WebRTC client: rooms, tracks, data messages</td></tr>
+        <tr><td><code>livekit-api</code></td><td>1.2.3</td><td>Server API: create rooms and dispatches, sign tokens, verify webhooks</td></tr>
+        <tr><td><code>livekit-client</code> (JS)</td><td>2.26.0</td><td>Browser: join rooms, publish the mic, play audio, read transcription streams</td></tr>
+        <tr><td><code>fastapi</code></td><td>0.165.0</td><td>REST API</td></tr>
+        <tr><td><code>uvicorn</code></td><td>0.55.0</td><td>ASGI server that runs FastAPI</td></tr>
+        <tr><td><code>sqlalchemy</code></td><td>2.1.9</td><td>Database models (ORM) and queries</td></tr>
+        <tr><td><code>asyncpg</code></td><td>0.32.0</td><td>Async Postgres driver</td></tr>
+        <tr><td><code>pydantic</code> / <code>pydantic-settings</code></td><td>2.14 / 2.16</td><td>Request validation, response models and environment settings</td></tr>
+        <tr><td><code>openai</code></td><td>3.61.0</td><td>Calls Groq's OpenAI-compatible API for the structured-output refund check</td></tr>
+        <tr><td><code>httpx</code></td><td>0.29.0</td><td>The agent posts transcripts and metrics to the backend, with retries</td></tr>
+        <tr><td><code>onnxruntime</code></td><td>1.32.0</td><td>Runs the VAD and turn-detector models on the CPU</td></tr>
+        <tr><td><code>pytest</code> / <code>pytest-asyncio</code></td><td>9.2 / 1.5</td><td>Tests for the recording rule and the job queue</td></tr>
+        <tr><td><code>ruff</code></td><td>0.17.6</td><td>Linting and formatting</td></tr>
+      </table>
+    </section>
+
+    <section class="doc" id="models">
+      <h3>AI models and providers</h3>
+      <table class="t">
+        <tr><th>Job</th><th>Provider</th><th>Model</th><th>Notes</th></tr>
+        <tr><td>Speech-to-text</td><td>Deepgram</td><td><code>nova-3</code></td><td>Streaming, interim and final results</td></tr>
+        <tr><td>Text-to-speech</td><td>Deepgram</td><td><code>aura-2-thalia-en</code> (Nova), <code>aura-2-orion-en</code> (Rex)</td><td>Streaming audio, about 380 ms to first audio</td></tr>
+        <tr><td>Agent brain</td><td>Groq</td><td><code>qwen/qwen3.8-27b</code></td><td>Reasoning off, about 180 ms to first token</td></tr>
+        <tr><td>Refund compliance judge</td><td>Groq</td><td><code>openai/gpt-oss-120b</code></td><td>JSON-schema structured output, temperature 0</td></tr>
+        <tr><td>Voice activity</td><td>Local</td><td>Silero VAD</td><td>Runs on the CPU inside the agent container</td></tr>
+        <tr><td>End of turn</td><td>Local</td><td>LiveKit turn detector (English)</td><td>Runs on the CPU, so there is no cloud dependency</td></tr>
+      </table>
+    </section>
+
+    <section class="doc" id="livekit">
+      <h3>Self-hosted LiveKit: ports and config</h3>
+      <table class="t">
+        <tr><th>Port</th><th>Protocol</th><th>Purpose</th></tr>
+        <tr><td><code>7880</code></td><td>TCP</td><td>Signalling over WebSocket, plus the server API. Clients join here, and the backend creates rooms and dispatches here.</td></tr>
+        <tr><td><code>7881</code></td><td>TCP</td><td>ICE/TCP fallback. Media still flows when a network blocks UDP.</td></tr>
+        <tr><td><code>50000–50100</code></td><td>UDP</td><td>WebRTC media (RTP). A small range keeps Docker port publishing fast.</td></tr>
+      </table>
+      <div class="cards" style="margin-top:14px">
+        <div class="card"><h4>--node-ip (LAN IP)</h4><p>The address LiveKit advertises for media. The container's own IP is unreachable from the browser.</p></div>
+        <div class="card"><h4>Own key and secret</h4><p>Signs every token and authenticates the agent worker. No LiveKit Cloud account is involved.</p></div>
+        <div class="card"><h4>Webhooks</h4><p>Signed events tell the backend when the customer joined (for the 30-second rule) and when the room finished.</p></div>
+        <div class="card"><h4>Hidden grant</h4><p>The operator's token sets <code>hidden: true</code>, so they can listen without being seen.</p></div>
+      </div>
+    </section>
+
+    <section class="doc" id="compliance">
+      <h3>Post-call compliance</h3>
+      <div class="two">
+        <div class="card">
+          <span class="tag">Rule 1: deterministic (no LLM)</span>
+          <h4>"Call is being recorded" within 30 s</h4>
+          <p>Searches agent and operator speech for a list of disclosure phrases, estimates when the phrase was spoken from the line's timestamps, and compares that with when the customer joined.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Rule 2: LLM, structured output</span>
+          <h4>Must not promise a refund</h4>
+          <p>Sends the numbered transcript to gpt-oss-120b, which must return <code>{violated, offending_line_number, reasoning}</code>. The offending line is then looked up in our own saved transcript.</p>
+        </div>
+      </div>
+      <div class="flow" style="margin-top:14px">
+        <div class="step"><b>Call ends</b>One job enqueued (unique per call)</div><span class="arrow">→</span>
+        <div class="step"><b>pending</b>Waiting</div><span class="arrow">→</span>
+        <div class="step"><b>processing</b>Claimed with SKIP LOCKED</div><span class="arrow">→</span>
+        <div class="step"><b>done</b>Results upserted</div>
+        <div class="step"><b>on error</b>Retry with backoff, then <b>failed</b> after 5 attempts</div>
+      </div>
+    </section>
+
+    <section class="doc" id="latency">
+      <h3>Measured latency</h3>
+      <p class="lead">37 real turns across 9 calls through the full stack. Times are in milliseconds. The stages overlap, so they don't add up to the total.</p>
+      <table class="t">
+        <tr><th>Stage</th><th class="num">p50</th><th class="num">p90</th></tr>
+        <tr><td>Customer stops → speech-to-text final</td><td class="num">455</td><td class="num">527</td></tr>
+        <tr><td>Customer stops → end of turn committed</td><td class="num">598</td><td class="num">612</td></tr>
+        <tr><td>LLM first token</td><td class="num">177</td><td class="num">276</td></tr>
+        <tr><td>TTS first audio</td><td class="num">382</td><td class="num">423</td></tr>
+        <tr><td><b>Customer stops → agent audio published</b></td><td class="num"><b>1,048</b></td><td class="num"><b>1,323</b></td></tr>
+      </table>
+    </section>
+
+    <section class="doc" id="api">
+      <h3>API</h3>
+      <table class="t">
+        <tr><th>Endpoint</th><th>Purpose</th></tr>
+        <tr><td><code>POST /agents</code> · <code>GET /agents/{id}</code></td><td>Create or read an agent (name, system prompt, greeting, voice, model)</td></tr>
+        <tr><td><code>POST /calls</code></td><td>Create a room, dispatch the agent, return the customer token</td></tr>
+        <tr><td><code>GET /calls/{id}</code></td><td>Status, transcript, latency and compliance results</td></tr>
+        <tr><td><code>POST /calls/{id}/operator</code></td><td>Hidden listening token plus the takeover voice token</td></tr>
+        <tr><td><code>POST /livekit/webhook</code></td><td>LiveKit events (signature verified)</td></tr>
+        <tr><td><code>/internal/calls/{id}/*</code></td><td>Agent only: config, events, complete (internal token)</td></tr>
+      </table>
+    </section>
+
+    <section class="doc" id="files">
+      <h3>Code map</h3>
+      <table class="t">
+        <tr><th>Path</th><th>What's inside</th></tr>
+        <tr><td><code>docker-compose.yml</code></td><td>All services plus the inline LiveKit config</td></tr>
+        <tr><td><code>agent/main.py</code></td><td>Voice agent: pipeline, greeting, transcripts, latency, whisper, takeover</td></tr>
+        <tr><td><code>agent/backend_client.py</code></td><td>Ordered, retried event delivery to the backend</td></tr>
+        <tr><td><code>backend/app/routes/</code></td><td>agents, calls, internal and webhook endpoints</td></tr>
+        <tr><td><code>backend/app/livekit_service.py</code></td><td>Rooms, dispatch and tokens (customer, hidden operator, operator voice)</td></tr>
+        <tr><td><code>backend/app/models.py</code></td><td>Database tables</td></tr>
+        <tr><td><code>backend/app/compliance/</code></td><td><code>worker.py</code> (queue), <code>recording.py</code> (rule 1), <code>refund.py</code> (rule 2)</td></tr>
+        <tr><td><code>web/</code></td><td>Customer page, operator console and this docs page</td></tr>
+        <tr><td><code>scripts/simulate_call.py</code></td><td>Automated test caller (interruption, whisper, takeover scenarios)</td></tr>
+        <tr><td><code>tests/</code></td><td>12 tests for the recording rule and the job queue</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: "dark" });
+  </script>
+</body>
+</html>

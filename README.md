@@ -35,6 +35,7 @@ docker compose up --build
 
 - Customer page: <http://localhost:8000/web/>. Pick "Nova", click **Call** and allow the microphone.
 - Operator console: <http://localhost:8000/web/operator.html>, ideally in another browser window with headphones. Pick the live call, then click **Listen in**.
+- Project overview (features, tech stack, packages, models, ports): <http://localhost:8000/web/docs.html>
 - API docs: <http://localhost:8000/docs>
 
 The first build takes a few minutes because the agent image downloads the Silero VAD and turn-detector model files at build time. Calls start instantly after that.
