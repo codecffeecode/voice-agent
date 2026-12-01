@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Support - Call</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.0/dist/livekit-client.umd.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Voice Support</h1>
+    <nav><a href="./" class="active">Customer</a><a href="operator.html">Operator</a></nav>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Call</h2>
+      <label for="agent">Agent</label>
+      <select id="agent"></select>
+      <div class="agent-meta" id="agent-meta"></div>
+      <button id="call">Call</button>
+      <button id="hangup" class="danger" disabled>Hang up</button>
+      <div class="meter"><div id="level"></div></div>
+      <div class="status" id="status"></div>
+      <div class="results" id="results"></div>
+    </section>
+    <section class="panel">
+      <h2>Live transcript</h2>
+      <div class="transcript" id="transcript"></div>
+    </section>
+  </main>
+  <div id="audio" hidden></div>
+  <script type="module">
+    import { api, attachAudio, attachTranscription, setStatus, TranscriptView, LK } from "./common.js";
+
+    const $ = (id) => document.getElementById(id);
+    const view = new TranscriptView($("transcript"), { customer: "You", agent: "Agent", operator: "Support" });
+    let room = null;
+    let callId = null;
+    let agents = [];
+
+    async function loadAgents() {
+      agents = await api("/agents");
+      $("agent").replaceChildren(...agents.map((a) => new Option(a.name, a.id)));
+      showAgent();
+    }
+
+    function showAgent() {
+      const a = agents.find((x) => x.id === $("agent").value);
+      $("agent-meta").textContent = a ? `Voice: ${a.voice}\nModel: ${a.model}` : "";
+    }
+
+    async function startCall() {
+      $("call").disabled = true;
+      $("results").innerHTML = "";
+      view.clear();
+      setStatus($("status"), "Starting call...");
+      try {
+        const call = await api("/calls", { method: "POST", body: JSON.stringify({ agent_id: $("agent").value }) });
+        callId = call.call_id;
+        room = new LK.Room({ adaptiveStream: true, dynacast: true });
+        attachAudio(room, $("audio"));
+        attachTranscription(room, view, call.identity);
+        room.on(LK.RoomEvent.Disconnected, () => endedLocally());
+        room.on(LK.RoomEvent.ParticipantConnected, (p) => {
+          if (p.kind === LK.ParticipantKind.AGENT) setStatus($("status"), "Connected to agent", "ok");
+        });
+        room.on(LK.RoomEvent.ActiveSpeakersChanged, () => {
+          const lvl = room.localParticipant.audioLevel ?? 0;
+          $("level").style.width = `${Math.min(100, lvl * 300)}%`;
+        });
+        await room.connect(call.livekit_url, call.token);
+        $("hangup").disabled = false;
+        await room.startAudio();
+        if (![...room.remoteParticipants.values()].some((p) => p.kind === LK.ParticipantKind.AGENT)) {
+          setStatus($("status"), "Waiting for agent...", "warn");
+        }
+        try {
+          await room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
+        } catch (err) {
+          setStatus($("status"), `Microphone unavailable: ${err.message}`, "err");
+        }
+      } catch (err) {
+        setStatus($("status"), `Could not start call: ${err.message}`, "err");
+        $("call").disabled = false;
+      }
+    }
+
+    async function hangUp() {
+      $("hangup").disabled = true;
+      if (room) await room.disconnect();
+    }
+
+    function endedLocally() {
+      $("hangup").disabled = true;
+      $("call").disabled = false;
+      room = null;
+      setStatus($("status"), "Call ended. Running compliance checks...");
+      if (callId) pollResults(callId);
+    }
+
+    async function pollResults(id) {
+      for (let i = 0; i < 60; i++) {
+        const call = await api(`/calls/${id}`);
+        const c = call.compliance;
+        if (c.status === "done" || c.status === "failed") return renderResults(call);
+        setStatus($("status"), `Call ended. Compliance: ${c.status}...`);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+
+    function renderResults(call) {
+      const c = call.compliance;
+      setStatus($("status"), `Compliance ${c.status}`, c.status === "done" ? "ok" : "err");
+      $("results").innerHTML = c.results.map((r) => `
+        <div class="result">
+          <div>${r.rule.replaceAll("_", " ")}: <span class="${r.passed ? "pass" : "fail"}">${r.passed ? "PASS" : "FAIL"}</span></div>
+          ${r.offending_line ? `<div class="detail">Offending: "${escapeHtml(r.offending_line)}"</div>` : ""}
+          <div class="detail">${escapeHtml(r.details.reason ?? r.details.reasoning ?? (r.details.said_at_offset_seconds != null ? `said at +${r.details.said_at_offset_seconds}s` : ""))}</div>
+        </div>`).join("") + (c.last_error ? `<div class="result detail">${escapeHtml(c.last_error)}</div>` : "");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    }
+
+    $("agent").addEventListener("change", showAgent);
+    $("call").addEventListener("click", startCall);
+    $("hangup").addEventListener("click", hangUp);
+    loadAgents().catch((err) => setStatus($("status"), err.message, "err"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+:root {
+  --bg: #0f1115;
+  --panel: #171a21;
+  --border: #262b36;
+  --text: #e7e9ee;
+  --muted: #8b93a7;
+  --accent: #4f8cff;
+  --agent: #7cc4ff;
+  --customer: #9be59b;
+  --operator: #ffb86b;
+  --danger: #ff6b6b;
+  --ok: #4ade80;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+header nav a { color: var(--muted); margin-left: 18px; text-decoration: none; font-size: 14px; }
+header nav a.active, header nav a:hover { color: var(--text); }
+
+main {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
+  padding: 24px 28px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+
+label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+
+select, textarea, input {
+  width: 100%;
+  background: #0c0e12;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
+
+textarea { resize: vertical; min-height: 70px; }
+
+button {
+  background: var(--accent);
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 12px;
+}
+
+button.secondary { background: #2a3040; }
+button.danger { background: var(--danger); }
+button.warn { background: var(--operator); color: #1b1300; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.status { font-size: 13px; color: var(--muted); margin-top: 12px; min-height: 18px; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--danger); }
+.status.warn { color: var(--operator); }
+
+.agent-meta { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.5; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+
+.transcript {
+  height: calc(100vh - 190px);
+  min-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 82px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #12151b;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.line .who { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.line .time { font-size: 11px; color: var(--muted); }
+.line.agent .who { color: var(--agent); }
+.line.customer .who { color: var(--customer); }
+.line.operator .who { color: var(--operator); }
+.line.whisper { background: #2a1f10; border: 1px dashed var(--operator); }
+.line.whisper .who { color: var(--operator); }
+.line.note { background: transparent; color: var(--muted); font-size: 13px; font-style: italic; }
+.line.note .who { display: none; }
+.line.interim .text { color: var(--muted); }
+
+.calls { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.call-item { text-align: left; background: #12151b; border: 1px solid var(--border); margin: 0; font-weight: 500; font-size: 13px; }
+.call-item.selected { border-color: var(--accent); }
+
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #2a3040; color: var(--muted); margin-left: 6px; }
+.badge.live { background: #13351f; color: var(--ok); }
+.badge.takeover { background: #3a2610; color: var(--operator); }
+
+.results { margin-top: 14px; font-size: 13px; }
+.result { padding: 10px; border-radius: 8px; background: #12151b; margin-top: 8px; }
+.result .pass { color: var(--ok); font-weight: 700; }
+.result .fail { color: var(--danger); font-weight: 700; }
+.result .detail { color: var(--muted); margin-top: 4px; }
+
+.meter { height: 6px; border-radius: 3px; background: #0c0e12; overflow: hidden; margin-top: 10px; }
+.meter > div { height: 100%; width: 0; background: var(--customer); transition: width .1s; }

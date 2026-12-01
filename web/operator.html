@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Support - Operator</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.0/dist/livekit-client.umd.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Operator console</h1>
+    <nav><a href="./">Customer</a><a href="operator.html" class="active">Operator</a></nav>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Live calls</h2>
+      <div class="calls" id="calls"></div>
+      <button id="refresh" class="secondary">Refresh</button>
+      <button id="join" disabled>Listen in</button>
+      <button id="leave" class="secondary" disabled>Leave</button>
+
+      <label for="whisper">Whisper to agent</label>
+      <textarea id="whisper" placeholder="e.g. Offer the customer a free upgrade to Plus for 3 months" disabled></textarea>
+      <button id="send" disabled>Send whisper</button>
+
+      <button id="takeover" class="warn" disabled>Take over call</button>
+      <button id="handback" class="secondary" disabled>Hand back to agent</button>
+      <div class="status" id="status"></div>
+    </section>
+    <section class="panel">
+      <h2>Live transcript <span class="badge" id="mode">not connected</span></h2>
+      <div class="transcript" id="transcript"></div>
+    </section>
+  </main>
+  <div id="audio" hidden></div>
+  <script type="module">
+    import { api, attachAudio, attachTranscription, setStatus, TranscriptView, LK } from "./common.js";
+
+    const $ = (id) => document.getElementById(id);
+    const view = new TranscriptView($("transcript"));
+    const encoder = new TextEncoder();
+    let selected = null;
+    let join = null;
+    let room = null;
+    let voiceRoom = null;
+
+    async function refreshCalls() {
+      const calls = [...await api("/calls?status_filter=active"), ...await api("/calls?status_filter=created")];
+      const list = $("calls");
+      list.replaceChildren();
+      if (!calls.length) list.textContent = "No live calls.";
+      for (const c of calls) {
+        const b = document.createElement("button");
+        b.className = `call-item${selected === c.id ? " selected" : ""}`;
+        b.innerHTML = `<span></span><span class="badge live"></span>`;
+        b.children[0].textContent = `${c.room_name.slice(0, 18)}... ${new Date(c.created_at).toLocaleTimeString()}`;
+        b.children[1].textContent = c.status;
+        b.onclick = () => { selected = c.id; refreshCalls(); $("join").disabled = !!room; };
+        list.appendChild(b);
+      }
+    }
+
+    function agentIdentity() {
+      for (const p of room.remoteParticipants.values()) {
+        if (p.kind === LK.ParticipantKind.AGENT) return p.identity;
+      }
+      return null;
+    }
+
+    function setControls(connected, takeover = false) {
+      $("join").disabled = connected || !selected;
+      $("leave").disabled = !connected;
+      $("whisper").disabled = !connected || takeover;
+      $("send").disabled = !connected || takeover;
+      $("takeover").disabled = !connected || takeover;
+      $("handback").disabled = !connected || !takeover;
+      const mode = $("mode");
+      mode.textContent = !connected ? "not connected" : takeover ? "you are live" : "listening (hidden)";
+      mode.className = `badge ${takeover ? "takeover" : connected ? "live" : ""}`;
+    }
+
+    async function listen() {
+      if (!selected) return;
+      try {
+        join = await api(`/calls/${selected}/operator`, { method: "POST" });
+        view.clear();
+        room = new LK.Room();
+        attachAudio(room, $("audio"), "operator-");
+        const call = await api(`/calls/${selected}`);
+        for (const e of call.transcript ?? []) {
+          view.upsert(`db-${e.seq}`, e.kind === "whisper" ? "whisper" : e.speaker === "user" ? "customer" : e.speaker, e.text);
+        }
+        attachTranscription(room, view, null);
+        room.on(LK.RoomEvent.DataReceived, (payload, participant, kind, topic) => {
+          if (topic !== "agent.state") return;
+          const state = JSON.parse(new TextDecoder().decode(payload));
+          setControls(true, state.takeover);
+          view.note(state.takeover ? "Agent is silent. You are speaking to the customer." : "Agent has control again.");
+        });
+        room.on(LK.RoomEvent.Disconnected, () => cleanup("Disconnected from call."));
+        await room.connect(join.livekit_url, join.token);
+        await room.startAudio();
+        setControls(true);
+        setStatus($("status"), "Listening. The customer cannot see you.", "ok");
+      } catch (err) {
+        setStatus($("status"), err.message, "err");
+      }
+    }
+
+    async function sendWhisper() {
+      const text = $("whisper").value.trim();
+      const agent = agentIdentity();
+      if (!text || !agent) return setStatus($("status"), agent ? "Type a whisper first." : "Agent not in room.", "err");
+      await room.localParticipant.publishData(encoder.encode(JSON.stringify({ text })), {
+        reliable: true, topic: "operator.whisper", destinationIdentities: [agent],
+      });
+      view.upsert(`whisper-${crypto.randomUUID()}`, "whisper", text);
+      $("whisper").value = "";
+      setStatus($("status"), "Whisper sent. The agent will use it in its next reply.", "ok");
+    }
+
+    async function control(action) {
+      const agent = agentIdentity();
+      if (!agent) return setStatus($("status"), "Agent not in room.", "err");
+      if (action === "takeover") {
+        voiceRoom = new LK.Room();
+        await voiceRoom.connect(join.livekit_url, join.voice_token);
+        await voiceRoom.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
+      }
+      await room.localParticipant.publishData(encoder.encode(JSON.stringify({ action })), {
+        reliable: true, topic: "operator.control", destinationIdentities: [agent],
+      });
+      if (action === "handback" && voiceRoom) {
+        await voiceRoom.disconnect();
+        voiceRoom = null;
+      }
+      setStatus($("status"), action === "takeover" ? "You are live with the customer." : "Handed back to the agent.", "ok");
+    }
+
+    async function cleanup(message) {
+      if (voiceRoom) await voiceRoom.disconnect();
+      voiceRoom = null;
+      room = null;
+      setControls(false);
+      setStatus($("status"), message);
+      refreshCalls();
+    }
+
+    $("refresh").onclick = refreshCalls;
+    $("join").onclick = listen;
+    $("leave").onclick = async () => { if (room) await room.disconnect(); };
+    $("send").onclick = sendWhisper;
+    $("whisper").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendWhisper(); } });
+    $("takeover").onclick = () => control("takeover").catch((e) => setStatus($("status"), e.message, "err"));
+    $("handback").onclick = () => control("handback").catch((e) => setStatus($("status"), e.message, "err"));
+    refreshCalls();
+    setInterval(() => { if (!room) refreshCalls(); }, 4000);
+  </script>
+</body>
+</html>
