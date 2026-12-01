@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -28,6 +28,14 @@ app.include_router(agents.router)
 app.include_router(calls.router)
 app.include_router(internal.router)
 app.include_router(webhook.router)
+
+
+@app.middleware("http")
+async def no_cache_web(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/web"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.get("/health", tags=["system"])
