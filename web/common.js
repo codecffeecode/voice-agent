@@ -83,9 +83,15 @@ export function attachAudio(room, container, skipIdentityPrefix = null) {
     if (skipIdentityPrefix && participant.identity.startsWith(skipIdentityPrefix)) return;
     const el = track.attach();
     el.dataset.sid = track.sid;
+    el.muted = container.dataset.muted === "true";
     container.appendChild(el);
   });
   room.on(LK.RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
+}
+
+export function setAudioMuted(container, muted) {
+  container.dataset.muted = String(muted);
+  container.querySelectorAll("audio").forEach((el) => { el.muted = muted; });
 }
 
 export function setStatus(el, text, tone = "") {

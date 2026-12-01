@@ -19,6 +19,7 @@
       <button id="refresh" class="secondary">Refresh</button>
       <button id="join" disabled>Listen in</button>
       <button id="leave" class="secondary" disabled>Leave</button>
+      <button id="mute" class="secondary">Mute call audio</button>
 
       <label for="whisper">Whisper to agent</label>
       <textarea id="whisper" placeholder="e.g. Offer the customer a free upgrade to Plus for 3 months" disabled></textarea>
@@ -35,7 +36,7 @@
   </main>
   <div id="audio" hidden></div>
   <script type="module">
-    import { api, attachAudio, attachTranscription, setStatus, TranscriptView, LK } from "./common.js";
+    import { api, attachAudio, attachTranscription, setAudioMuted, setStatus, TranscriptView, LK } from "./common.js";
 
     const $ = (id) => document.getElementById(id);
     const view = new TranscriptView($("transcript"));
@@ -147,6 +148,11 @@
       refreshCalls();
     }
 
+    $("mute").onclick = () => {
+      const muted = $("audio").dataset.muted !== "true";
+      setAudioMuted($("audio"), muted);
+      $("mute").textContent = muted ? "Unmute call audio" : "Mute call audio";
+    };
     $("refresh").onclick = refreshCalls;
     $("join").onclick = listen;
     $("leave").onclick = async () => { if (room) await room.disconnect(); };

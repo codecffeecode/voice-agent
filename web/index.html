@@ -19,6 +19,7 @@
       <select id="agent"></select>
       <div class="agent-meta" id="agent-meta"></div>
       <button id="call">Call</button>
+      <button id="mic" class="secondary" disabled>Mute mic</button>
       <button id="hangup" class="danger" disabled>Hang up</button>
       <div class="meter"><div id="level"></div></div>
       <div class="status" id="status"></div>
@@ -77,6 +78,8 @@
         }
         try {
           await room.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
+          $("mic").disabled = false;
+          $("mic").textContent = "Mute mic";
         } catch (err) {
           setStatus($("status"), `Microphone unavailable: ${err.message}`, "err");
         }
@@ -91,8 +94,16 @@
       if (room) await room.disconnect();
     }
 
+    async function toggleMic() {
+      if (!room) return;
+      const enable = !room.localParticipant.isMicrophoneEnabled;
+      await room.localParticipant.setMicrophoneEnabled(enable);
+      $("mic").textContent = enable ? "Mute mic" : "Unmute mic";
+    }
+
     function endedLocally() {
       $("hangup").disabled = true;
+      $("mic").disabled = true;
       $("call").disabled = false;
       room = null;
       setStatus($("status"), "Call ended. Running compliance checks...");
@@ -127,6 +138,7 @@
     $("agent").addEventListener("change", showAgent);
     $("call").addEventListener("click", startCall);
     $("hangup").addEventListener("click", hangUp);
+    $("mic").addEventListener("click", () => toggleMic().catch((e) => setStatus($("status"), e.message, "err")));
     loadAgents().catch((err) => setStatus($("status"), err.message, "err"));
   </script>
 </body>
